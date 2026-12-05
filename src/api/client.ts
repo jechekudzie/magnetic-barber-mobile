@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 import { DEV_API_PORT, FALLBACK_API_URL, PRODUCTION_API_URL } from '@config/api';
+import { queryClient } from '@api/queryClient';
 import { useAuthStore } from '@stores/auth';
 
 /**
@@ -58,12 +59,19 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
  * A 401 means the token is gone — revoked, expired, or signed out on another
  * device. Clearing the store swaps the navigator back to the sign in screen,
  * so there is no separate "session expired" plumbing.
+ *
+ * The query cache goes with it. Every screen that signs somebody out on
+ * purpose already clears it; this path did not, and it is the path a shop
+ * handset actually takes — the desk's token is revoked, the next barber
+ * signs in, and the cache still holds the last person's diary and their
+ * clients' names. The cache is persisted, so it survives the restart too.
  */
 apiClient.interceptors.response.use(
     (response) => response,
     (error: AxiosError) => {
         if (error.response?.status === 401) {
             void useAuthStore.getState().signOut();
+            queryClient.clear();
         }
 
         return Promise.reject(error);

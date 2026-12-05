@@ -4,7 +4,6 @@ import {
     KeyboardAvoidingView,
     NativeScrollEvent,
     NativeSyntheticEvent,
-    Platform,
     RefreshControl,
     ScrollView,
     View,
@@ -64,10 +63,21 @@ function Atmosphere({ topInset }: { topInset: number }) {
  * on top of the field being filled, and on the sign in screens that is the
  * password — the one field somebody cannot type blind.
  *
- * Two things fix it together. automaticallyAdjustKeyboardInsets lets iOS add
- * the keyboard's height to the scroll insets, so a focused field can always
- * be scrolled to. KeyboardAvoidingView lifts the footer, which is where the
- * Continue button lives and is otherwise the first thing buried.
+ * Both platforms get behavior="padding", which is not what React Native's
+ * own docs suggest for Android. They suggest "height", and "height" is what
+ * this used to pass, and on Android it made the bug worse rather than
+ * better: edge to edge is mandatory from SDK 55, so the window no longer
+ * resizes itself for the keyboard, and "height" shrank the container
+ * underneath a keyboard that was already overlaying it. Padding leaves the
+ * container where it is and insets the bottom, which is the one thing both
+ * platforms agree on. Android's ScrollView then scrolls the focused field up
+ * on its own, the way it does in a native app; iOS needs
+ * automaticallyAdjustKeyboardInsets for the same effect.
+ *
+ * keyboardVerticalOffset stays 0. This view's bottom edge is the window's
+ * bottom edge, which is what the offset measures from; the earlier
+ * insets.top lifted the content by the height of the notch on top of the
+ * keyboard, pushing the first field off the top of short screens.
  */
 export function Screen({
     children,
@@ -117,7 +127,9 @@ export function Screen({
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
             // iOS adds the keyboard height to the scroll insets, so whatever
-            // is focused can always be brought above it.
+            // is focused can always be brought above it. A no op on Android,
+            // where the padding above and the platform's own scroll to focus
+            // do the same job.
             automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
             onScroll={topBar ? watchScroll : undefined}
@@ -156,13 +168,7 @@ export function Screen({
                     </View>
                 ) : null}
 
-                <KeyboardAvoidingView
-                    className="flex-1"
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    // The safe area is already accounted for above; counting
-                    // it twice leaves a gap the height of the home indicator.
-                    keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
-                >
+                <KeyboardAvoidingView className="flex-1" behavior="padding">
                     {body}
 
                     {footer ? (

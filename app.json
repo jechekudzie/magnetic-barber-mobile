@@ -61,7 +61,7 @@
       ]
     ],
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "extra": {
       "eas": {

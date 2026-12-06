@@ -37,7 +37,7 @@ export function StaffLoginScreen({ navigation }: ClientStackProps<'StaffLogin'>)
         setError(null);
 
         try {
-            const { token, user } = await staffLogin({ identifier, password });
+            const { token, user } = await staffLogin({ identifier: identifier.trim(), password });
 
             await signIn(token, user);
             queryClient.clear();

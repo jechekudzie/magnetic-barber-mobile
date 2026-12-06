@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { errorMessage } from '@api/client';
 import { fetchDiary, updateAppointmentStatus } from '@api/staff';
+import { Button } from '@shared/components/Button';
 import { Panel, Stat, StatRow } from '@shared/components/Panel';
 import { Field } from '@shared/components/Field';
 import { Screen, ScreenHeader } from '@shared/components/Screen';
@@ -100,14 +101,52 @@ function DiaryCard({
     );
 }
 
+/** Shift a Y-m-d date string by whole calendar days. */
+function shiftDay(ymd: string, days: number): string {
+    const [year, month, day] = ymd.split('-').map(Number);
+    const shifted = new Date(Date.UTC(year, month - 1, day + days));
+
+    return shifted.toISOString().slice(0, 10);
+}
+
+/** A short, human label for the diary's day, relative to today. */
+function dayLabel(ymd: string): string {
+    const [year, month, day] = ymd.split('-').map(Number);
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((Date.UTC(year, month - 1, day) - today) / 86_400_000);
+
+    if (diff === 0) {
+        return 'Today';
+    }
+
+    if (diff === 1) {
+        return 'Tomorrow';
+    }
+
+    if (diff === -1) {
+        return 'Yesterday';
+    }
+
+    return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+    });
+}
+
 export function DiaryScreen({ navigation }: StaffTabProps<'Diary'>) {
     const queryClient = useQueryClient();
     const [search, setSearch] = useState('');
+    // null means "the shop's today": the server resolves that in branch time,
+    // so a date is only pinned once somebody steps off today.
+    const [date, setDate] = useState<string | null>(null);
     const permissions = useAuthStore((state) => state.user?.permissions ?? []);
 
     const diary = useQuery({
-        queryKey: ['diary'],
-        queryFn: () => fetchDiary(),
+        queryKey: ['diary', date ?? 'today'],
+        queryFn: () => fetchDiary(date ?? undefined),
         // A diary is stale the moment somebody walks in.
         staleTime: 1000 * 30,
         refetchInterval: 1000 * 60,
@@ -143,7 +182,7 @@ export function DiaryScreen({ navigation }: StaffTabProps<'Diary'>) {
         );
     }
 
-    const { counts, data, branch } = diary.data;
+    const { counts, data, branch, date: day } = diary.data;
 
     /*
      * A client arriving says "MB-AGZDA9" or gives their name. Reception
@@ -167,7 +206,31 @@ export function DiaryScreen({ navigation }: StaffTabProps<'Diary'>) {
             refreshing={diary.isRefetching}
             topBar={{ title: branch.name }}
         >
-            <ScreenHeader eyebrow={branch.name} title="Today" />
+            <ScreenHeader eyebrow={branch.name} title={dayLabel(day)} />
+
+            <View className="mb-6 flex-row gap-3">
+                <Button
+                    variant="secondary"
+                    label="‹ Earlier"
+                    onPress={() => setDate(shiftDay(day, -1))}
+                    className="flex-1"
+                />
+                <Button
+                    variant="secondary"
+                    label="Later ›"
+                    onPress={() => setDate(shiftDay(day, 1))}
+                    className="flex-1"
+                />
+            </View>
+
+            {date === null ? null : (
+                <Button
+                    variant="ghost"
+                    label="Back to today"
+                    onPress={() => setDate(null)}
+                    className="mb-6"
+                />
+            )}
 
             <Panel className="mb-7 px-5 py-5">
                 <StatRow>
@@ -195,7 +258,7 @@ export function DiaryScreen({ navigation }: StaffTabProps<'Diary'>) {
 
             {shown.length === 0 ? (
                 <EmptyState
-                    title={needle === '' ? 'Nothing booked today' : 'Nobody by that'}
+                    title={needle === '' ? `Nothing booked ${dayLabel(day).toLowerCase()}` : 'Nobody by that'}
                     body={
                         needle === ''
                             ? 'A quiet one, or an early finish.'

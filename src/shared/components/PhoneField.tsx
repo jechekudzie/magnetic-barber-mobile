@@ -86,7 +86,7 @@ export function PhoneField({
                     error ? 'border-stop' : 'border-white/15'
                 }`}
             >
-                <View className="h-full justify-center border-r border-white/15 bg-panel-alt px-4 py-4">
+                <View className="justify-center self-stretch border-r border-white/15 bg-panel-alt px-4">
                     <Strong className="text-smoke">{DIAL_CODE}</Strong>
                 </View>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, Scissors } from 'lucide-react-native';
 
 import { changePassword, signOut as signOutRequest, updateProfile } from '@api/auth';
 import { errorMessage } from '@api/client';
@@ -13,6 +14,32 @@ import { Screen, ScreenHeader } from '@shared/components/Screen';
 import { ErrorState } from '@shared/components/States';
 import { Body, Eyebrow, Figure, Heading, Muted, Strong } from '@shared/components/Text';
 import { useAuthStore } from '@stores/auth';
+import { COLORS } from '@theme/fonts';
+
+/**
+ * The staff door, as a card rather than a footnote.
+ *
+ * It used to be a ghost button reading "I work here", which barbers and
+ * reception walked past without seeing — the shop genuinely did not know the
+ * staff app was in here. It is now a clear, labelled card: one tap to the
+ * sign in that swaps the whole app to the diary and the desk.
+ */
+function StaffDoor({ onPress }: { onPress: () => void }) {
+    return (
+        <Panel className="flex-row items-center px-5 py-5" onPress={onPress}>
+            <View className="h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-panel-alt">
+                <Scissors size={18} color={COLORS.gold} />
+            </View>
+            <View className="ml-4 flex-1">
+                <Strong>Staff sign in</Strong>
+                <Muted className="mt-1 leading-5">
+                    Barbers, reception and managers — open your diary and the desk.
+                </Muted>
+            </View>
+            <ChevronRight size={18} color={COLORS.smoke} />
+        </Panel>
+    );
+}
 
 /**
  * Your account: who the shop has you down as, your points, your password,
@@ -99,12 +126,9 @@ export function ProfileScreen({ navigation }: ClientTabProps<'Profile'>) {
                     />
                 </Panel>
 
-                <Button
-                    label="I work here"
-                    variant="ghost"
-                    className="mt-6"
-                    onPress={() => navigation.navigate('StaffLogin')}
-                />
+                <View className="mt-6">
+                    <StaffDoor onPress={() => navigation.navigate('StaffLogin')} />
+                </View>
             </Screen>
         );
     }
@@ -269,6 +293,9 @@ export function ProfileScreen({ navigation }: ClientTabProps<'Profile'>) {
                     />
                 </Panel>
             )}
+
+            <Heading className="mb-3 mt-9">Work at Magnetic?</Heading>
+            <StaffDoor onPress={() => navigation.navigate('StaffLogin')} />
 
             <Button
                 label="Sign out"

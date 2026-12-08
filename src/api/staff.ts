@@ -152,3 +152,46 @@ export async function claimCut(id: string): Promise<Appointment> {
 
   return data.data;
 }
+
+/** One hit from the desk's client search. Phone comes masked to a barber. */
+export type WalkInMatch = {
+  id: string;
+  name: string;
+  phone: string;
+  account_number: string;
+  visit_count: number;
+  last_visit: string | null;
+};
+
+/**
+ * Find a returning client from a partial name or number, the way reception
+ * types it at the door. A barber may search but reads the number masked.
+ */
+export async function searchClients(q: string): Promise<WalkInMatch[]> {
+  const { data } = await apiClient.get<{ data: WalkInMatch[] }>(
+    "/staff/clients",
+    { params: { q } },
+  );
+
+  return data.data;
+}
+
+/**
+ * Seat a walk-in now. Either a client already on file (`client`) or a fresh
+ * name and number; either a named barber (`staff`) or "any" for the first
+ * free barber to claim from the diary.
+ */
+export async function createWalkIn(input: {
+  client?: string;
+  name?: string;
+  phone?: string;
+  service_ids: string[];
+  staff?: string | null;
+}): Promise<Appointment> {
+  const { data } = await apiClient.post<{ data: Appointment }>(
+    "/staff/walk-ins",
+    input,
+  );
+
+  return data.data;
+}

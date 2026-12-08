@@ -43,6 +43,8 @@ export type ClientStackParamList = {
 export type StaffStackParamList = {
   Tabs: undefined;
   Job: { id: string };
+  /** Taking someone at the door: search, a cut, a barber, seated now. */
+  WalkIn: undefined;
 };
 
 export type ClientTabParamList = {

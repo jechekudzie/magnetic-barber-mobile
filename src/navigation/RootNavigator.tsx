@@ -35,6 +35,7 @@ import { DiaryScreen } from "@features/staff/screens/DiaryScreen";
 import { EarningsScreen } from "@features/staff/screens/EarningsScreen";
 import { JobScreen } from "@features/staff/screens/JobScreen";
 import { TeamEarningsScreen } from "@features/staff/screens/TeamEarningsScreen";
+import { WalkInScreen } from "@features/staff/screens/WalkInScreen";
 import type {
   ClientStackParamList,
   ClientTabParamList,
@@ -235,6 +236,7 @@ function StaffNavigator() {
     <StaffStack.Navigator screenOptions={{ headerShown: false }}>
       <StaffStack.Screen name="Tabs" component={StaffTabNavigator} />
       <StaffStack.Screen name="Job" component={JobScreen} />
+      <StaffStack.Screen name="WalkIn" component={WalkInScreen} />
     </StaffStack.Navigator>
   );
 }

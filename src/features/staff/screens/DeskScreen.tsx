@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, Loading } from "@shared/components/States";
 import { Body, Figure, Heading, Muted, Strong } from "@shared/components/Text";
 import type { StaffTabProps } from "@navigation/types";
 import type { Appointment } from "@shared/types";
+import { useAuthStore } from "@stores/auth";
 import { COLORS } from "@theme/fonts";
 
 /**
@@ -121,6 +122,10 @@ function MatchCard({
 export function DeskScreen({ navigation }: StaffTabProps<"Desk">) {
   const queryClient = useQueryClient();
 
+  const canTakeWalkIn = useAuthStore((state) =>
+    (state.user?.permissions ?? []).includes("appointment.create"),
+  );
+
   const [term, setTerm] = useState("");
   const [query, setQuery] = useState("");
 
@@ -173,6 +178,14 @@ export function DeskScreen({ navigation }: StaffTabProps<"Desk">) {
           not just today.
         </Muted>
       </ScreenHeader>
+
+      {canTakeWalkIn ? (
+        <Button
+          label="Take a walk-in"
+          className="mb-6"
+          onPress={() => navigation.navigate("WalkIn")}
+        />
+      ) : null}
 
       <Field
         label="Number, name or reference"

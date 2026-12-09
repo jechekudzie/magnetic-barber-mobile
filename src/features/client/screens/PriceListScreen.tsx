@@ -8,6 +8,7 @@ import { PriceRow } from '@features/client/components/PriceRow';
 import type { ClientTabProps } from '@navigation/types';
 import { Panel } from '@shared/components/Panel';
 import { Screen, ScreenHeader } from '@shared/components/Screen';
+import { PHOTOS } from '@shared/photos';
 import { ErrorState, Loading } from '@shared/components/States';
 import { Body, Eyebrow, Heading, Muted, Strong } from '@shared/components/Text';
 import type { Audience } from '@shared/types';
@@ -76,7 +77,12 @@ export function PriceListScreen({ navigation }: ClientTabProps<'Prices'>) {
             refreshing={priceList.isRefetching}
             topBar={{ title: branch?.name }}
         >
-            <ScreenHeader eyebrow={branch?.name} title="Price list">
+            <ScreenHeader
+                eyebrow={branch?.name}
+                title="Price list"
+                image={PHOTOS.prices}
+                imageFocus="top"
+            >
                 <Muted className="mt-3 leading-6">Clean cuts, fresh looks, confidence.</Muted>
             </ScreenHeader>
 

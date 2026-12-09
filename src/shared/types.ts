@@ -212,6 +212,15 @@ export type Style = {
     hair_type_tag: string[];
     typical_duration_minutes: number;
     image_url: string | null;
+    /** Every angle on file, front first. Empty when there is no photo. */
+    views: StyleView[];
     is_featured: boolean;
     service: Service | null;
+};
+
+/** One angle of a cut: the front, either side, or the back. */
+export type StyleView = {
+    view: 'front' | 'left' | 'right' | 'back';
+    label: string;
+    url: string;
 };

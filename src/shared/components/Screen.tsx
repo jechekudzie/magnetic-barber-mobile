@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import {
     Image,
+    ImageSourcePropType,
     KeyboardAvoidingView,
     NativeScrollEvent,
     NativeSyntheticEvent,
@@ -191,14 +192,41 @@ export function ScreenHeader({
     title,
     children,
     withMark = false,
+    image,
+    imageFocus = 'center',
 }: {
     eyebrow?: string;
     title: string;
     children?: ReactNode;
     withMark?: boolean;
+    /**
+     * A photo from the shop shown as a card above the title, the app's
+     * version of the photo band at the top of each page on the website.
+     */
+    image?: ImageSourcePropType;
+    /** Which part of a portrait shot to keep when it is cropped wide. */
+    imageFocus?: 'top' | 'center';
 }) {
     return (
         <View className="mb-7">
+            {image ? (
+                <View className="mb-6 h-44 overflow-hidden rounded-2xl border border-gold/25 bg-panel">
+                    <Image
+                        source={image}
+                        resizeMode="cover"
+                        accessibilityIgnoresInvertColors
+                        style={{
+                            width: '100%',
+                            // Taller than the card, shifted up, so a portrait
+                            // shot shows faces rather than the cape.
+                            height: imageFocus === 'top' ? '170%' : '100%',
+                            marginTop: imageFocus === 'top' ? '-8%' : 0,
+                        }}
+                    />
+                    <View className="absolute inset-0 bg-ink/20" />
+                </View>
+            ) : null}
+
             {withMark ? (
                 <View className="mb-4 flex-row items-center justify-between">
                     <LogoMark size={34} />

@@ -10,6 +10,7 @@ import { cancelBooking, fetchMyBookings } from '@api/bookings';
 import { errorMessage } from '@api/client';
 import { Panel } from '@shared/components/Panel';
 import { Screen, ScreenHeader } from '@shared/components/Screen';
+import { PHOTOS } from '@shared/photos';
 import { EmptyState, ErrorState, Loading } from '@shared/components/States';
 import { Body, Figure, Heading, Muted, Strong } from '@shared/components/Text';
 import type { Appointment } from '@shared/types';
@@ -123,7 +124,12 @@ export function MyBookingsScreen({ navigation }: ClientTabProps<'Bookings'>) {
             refreshing={bookings.isRefetching}
             topBar={{ onBell: () => navigation.navigate('Notifications') }}
         >
-            <ScreenHeader eyebrow="Magnetic" title="Your bookings" />
+            <ScreenHeader
+                eyebrow="Magnetic"
+                title="Your bookings"
+                image={PHOTOS.bookings}
+                imageFocus="top"
+            />
 
             <View className="mb-6 flex-row rounded-xl border border-white/[0.08] bg-panel p-1">
                 {(['upcoming', 'past'] as const).map((option) => (

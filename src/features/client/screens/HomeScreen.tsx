@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Linking, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
 import { ChevronRight, MapPin, Phone } from 'lucide-react-native';
 
 import { fetchMyBookings } from '@api/bookings';
@@ -9,6 +9,7 @@ import { Button } from '@shared/components/Button';
 import { LogoLockup } from '@shared/components/Logo';
 import { Panel, Stat, StatRow } from '@shared/components/Panel';
 import { Screen, ScreenHeader } from '@shared/components/Screen';
+import { PHOTOS } from '@shared/photos';
 import { Body, Eyebrow, Figure, Heading, Muted, Strong } from '@shared/components/Text';
 import { COLORS } from '@theme/fonts';
 import { useAuthStore } from '@stores/auth';
@@ -38,11 +39,24 @@ export function HomeScreen({ navigation }: ClientTabProps<'Home'>) {
             topBar={{ title: branch?.name, onBell: () => navigation.navigate('Notifications') }}
         >
             {signedIn ? (
-                <ScreenHeader eyebrow="Magnetic" title={`Welcome back,\n${firstName}`} />
+                <ScreenHeader
+                    eyebrow="Magnetic"
+                    title={`Welcome back,\n${firstName}`}
+                    image={PHOTOS.welcome}
+                    imageFocus="top"
+                />
             ) : (
                 <View className="mb-8 items-center pt-6">
                     <LogoLockup width={210} />
                     <Eyebrow className="mt-6">Look good · Feel good · Be you</Eyebrow>
+                    <View className="mt-7 h-40 w-full overflow-hidden rounded-2xl border border-gold/25">
+                        <Image
+                            source={PHOTOS.banner}
+                            resizeMode="cover"
+                            accessibilityIgnoresInvertColors
+                            style={{ width: '100%', height: '100%' }}
+                        />
+                    </View>
                 </View>
             )}
 

@@ -8,6 +8,7 @@ import { fetchStyles } from '@api/catalog';
 import type { ClientStackProps } from '@navigation/types';
 import { Panel } from '@shared/components/Panel';
 import { Screen, ScreenHeader } from '@shared/components/Screen';
+import { PHOTOS } from '@shared/photos';
 import { EmptyState, ErrorState, Loading } from '@shared/components/States';
 import { Body, Eyebrow, Figure, Muted, Strong } from '@shared/components/Text';
 import type { Style } from '@shared/types';
@@ -73,10 +74,8 @@ function StyleCard({ style, onPress }: { style: Style; onPress: () => void }) {
 /**
  * The numbered gallery.
  *
- * Tapping a look takes the client into booking with the service it is cut as
- * already chosen, because "I want number 03" and "I want a Standard Haircut"
- * are the same sentence to the shop and should not be two separate decisions
- * for the client.
+ * Tapping a look opens it from every angle on file, with a button straight
+ * into booking it.
  */
 export function StylesScreen({ navigation }: ClientStackProps<'Styles'>) {
     const [filter, setFilter] = useState('all');
@@ -107,7 +106,12 @@ export function StylesScreen({ navigation }: ClientStackProps<'Styles'>) {
             onRefresh={() => void styles.refetch()}
             refreshing={styles.isRefetching}
         >
-            <ScreenHeader eyebrow="Numbered looks" title="Pick a number">
+            <ScreenHeader
+                eyebrow="Numbered looks"
+                title="Pick a number"
+                image={PHOTOS.styles}
+                imageFocus="top"
+            >
                 <Muted className="mt-3 leading-6">
                     Say the number at the desk or over WhatsApp and every barber cuts the same
                     thing.
@@ -153,12 +157,7 @@ export function StylesScreen({ navigation }: ClientStackProps<'Styles'>) {
                     <StyleCard
                         key={style.id}
                         style={style}
-                        onPress={() =>
-                            navigation.navigate('Tabs', {
-                                screen: 'Book',
-                                params: { serviceId: style.service?.id, styleId: style.id },
-                            } as never)
-                        }
+                        onPress={() => navigation.navigate('StyleDetail', { style })}
                     />
                 ))
             )}

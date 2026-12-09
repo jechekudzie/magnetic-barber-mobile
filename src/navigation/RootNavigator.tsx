@@ -28,6 +28,7 @@ import { HomeScreen } from "@features/client/screens/HomeScreen";
 import { MyBookingsScreen } from "@features/client/screens/MyBookingsScreen";
 import { PriceListScreen } from "@features/client/screens/PriceListScreen";
 import { ProfileScreen } from "@features/client/screens/ProfileScreen";
+import { StyleDetailScreen } from "@features/client/screens/StyleDetailScreen";
 import { StylesScreen } from "@features/client/screens/StylesScreen";
 import { AccountScreen } from "@features/staff/screens/AccountScreen";
 import { DeskScreen } from "@features/staff/screens/DeskScreen";
@@ -147,6 +148,7 @@ function ClientNavigator() {
         component={NotificationsScreen}
       />
       <ClientStack.Screen name="Styles" component={StylesScreen} />
+      <ClientStack.Screen name="StyleDetail" component={StyleDetailScreen} />
       <ClientStack.Screen name="Loyalty" component={LoyaltyScreen} />
     </ClientStack.Navigator>
   );

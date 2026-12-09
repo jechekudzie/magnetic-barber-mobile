@@ -2,7 +2,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import type { CompositeScreenProps } from "@react-navigation/native";
 
-import type { Appointment } from "@shared/types";
+import type { Appointment, Style } from "@shared/types";
 
 /**
  * The client side is not behind a login.
@@ -32,6 +32,8 @@ export type ClientStackParamList = {
   Notifications: undefined;
   /** The numbered gallery, reached from home or the price list. */
   Styles: undefined;
+  /** One look from every angle, with a way to book it. */
+  StyleDetail: { style: Style };
   /** Points and the ledger, reached from home or the account. */
   Loyalty: undefined;
 };

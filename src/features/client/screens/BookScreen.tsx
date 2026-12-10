@@ -9,6 +9,7 @@ import {
     fetchAvailability,
     fetchBranches,
     fetchFirstBookableDate,
+    fetchHouseCallMenu,
     fetchPriceList,
     fetchTeam,
 } from '@api/catalog';
@@ -38,7 +39,10 @@ const CARDS: Array<{ key: Audience; title: string; blurb: string }> = [
     { key: 'kids', title: 'Kids', blurb: 'Under 12. Patient chair, no rush' },
 ];
 
-type Step = 'card' | 'service' | 'barber' | 'day' | 'time' | 'details';
+type Step = 'where' | 'card' | 'service' | 'barber' | 'day' | 'time' | 'address' | 'details';
+
+/** At the shop, or the chair comes to the client. */
+type Mode = 'scheduled' | 'house_call';
 
 /** The fortnight from a given day, as dates the client recognises. */
 function daysFrom(startIso: string, count = 14) {
@@ -86,7 +90,16 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
     const token = useAuthStore((state) => state.token);
     const signedIn = Boolean(token && user && !user.is_staff);
 
-    const [step, setStep] = useState<Step>('card');
+    /*
+     * Null means "the first step of the path". Which step that is depends on
+     * the branch, which arrives after the screen mounts, so it cannot be a
+     * fixed initial value.
+     */
+    const [stepOverride, setStep] = useState<Step | null>(null);
+    const [mode, setMode] = useState<Mode>('scheduled');
+    const [addressLine, setAddressLine] = useState('');
+    const [area, setArea] = useState('');
+    const [directions, setDirections] = useState('');
     const [card, setCard] = useState<Audience | null>(null);
     const [selectedServices, setSelectedServices] = useState<string[]>([]);
     /** Null means "anyone available", which is its own deliberate choice. */
@@ -109,6 +122,12 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
         enabled: Boolean(branch),
     });
 
+    const houseMenu = useQuery({
+        queryKey: ['house-call-menu', branch?.slug],
+        queryFn: () => fetchHouseCallMenu(branch!.slug),
+        enabled: Boolean(branch?.house_call_enabled),
+    });
+
     const team = useQuery({ queryKey: ['team'], queryFn: fetchTeam });
 
     /*
@@ -117,9 +136,13 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
      * broken app rather than a closed shop.
      */
     const firstDate = useQuery({
-        queryKey: ['first-bookable', branch?.slug, selectedServices],
+        queryKey: ['first-bookable', branch?.slug, selectedServices, mode],
         queryFn: () =>
-            fetchFirstBookableDate({ branch: branch!.slug, serviceIds: selectedServices }),
+            fetchFirstBookableDate({
+                branch: branch!.slug,
+                serviceIds: selectedServices,
+                type: mode,
+            }),
         enabled: Boolean(branch) && selectedServices.length > 0,
         staleTime: 1000 * 60,
     });
@@ -136,6 +159,9 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
             return;
         }
 
+        // A look from the gallery is a shop service, so any house-call
+        // booking half made is dropped.
+        setMode('scheduled');
         setSelectedServices([incoming.serviceId]);
         setStyleId(incoming.styleId ?? null);
         setCard(null);
@@ -152,36 +178,56 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
     }, [firstDate.data, date]);
 
     const availability = useQuery({
-        queryKey: ['availability', branch?.slug, date, selectedServices, barberId],
+        queryKey: ['availability', branch?.slug, date, selectedServices, barberId, mode],
         queryFn: () =>
             fetchAvailability({
                 branch: branch!.slug,
                 date: date!,
                 serviceIds: selectedServices,
                 staff: barberId,
+                type: mode,
             }),
         enabled: Boolean(branch) && Boolean(date) && selectedServices.length > 0,
         // A slot somebody took two minutes ago is worse than a slower screen.
         staleTime: 1000 * 30,
     });
 
-    const allServices = useMemo(
+    const shopServices = useMemo(
         () => priceList.data?.flatMap((category) => category.services ?? []) ?? [],
         [priceList.data],
     );
 
-    /** The chosen card, plus anything priced the same on both. */
+    const houseServices = useMemo(
+        () => houseMenu.data?.flatMap((category) => category.services ?? []) ?? [],
+        [houseMenu.data],
+    );
+
+    // Both menus, so a selection can be summed whichever mode it was made in.
+    const allServices = useMemo(
+        () => [...shopServices, ...houseServices],
+        [shopServices, houseServices],
+    );
+
+    /**
+     * The chosen card, plus anything priced the same on both. A house call is
+     * booked from the house-call card, which has its own prices.
+     */
     const cardServices = useMemo(
         () =>
-            allServices.filter(
+            (mode === 'house_call' ? houseServices : shopServices).filter(
                 (service) => service.audience === card || service.audience === 'unisex',
             ),
-        [allServices, card],
+        [mode, houseServices, shopServices, card],
     );
+
+    const isHouseCall = mode === 'house_call';
+    // Normally nothing: the house-call card's prices already include the trip.
+    const travelFeeCents = isHouseCall ? (branch?.house_call_fee_cents ?? 0) : 0;
 
     const chosen = allServices.filter((service) => selectedServices.includes(service.id));
     const hasFromPrice = chosen.some((service) => service.is_from_price);
-    const totalCents = chosen.reduce((sum, service) => sum + (service.price?.cents ?? 0), 0);
+    const totalCents =
+        chosen.reduce((sum, service) => sum + (service.price?.cents ?? 0), 0) + travelFeeCents;
     const totalMinutes = chosen.reduce((sum, service) => sum + service.duration_minutes, 0);
 
     const days = useMemo(
@@ -196,13 +242,21 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
      */
     const fromGallery = styleId !== null;
 
+    // Only a branch that travels is asked. A look from the gallery is a shop
+    // service, so it skips the question too.
+    const asksWhere = Boolean(branch?.house_call_enabled) && !fromGallery;
+
     const STEPS: Step[] = [
+        ...(asksWhere ? (['where'] as Step[]) : []),
         ...(fromGallery ? [] : (['card', 'service'] as Step[])),
         'barber',
         'day',
         'time',
+        ...(isHouseCall ? (['address'] as Step[]) : []),
         ...(signedIn ? [] : (['details'] as Step[])),
     ];
+
+    const step: Step = stepOverride ?? STEPS[0];
 
     const stepIndex = STEPS.indexOf(step);
 
@@ -217,7 +271,11 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
     }
 
     function restart() {
-        setStep('card');
+        setStep(null);
+        setMode('scheduled');
+        setAddressLine('');
+        setArea('');
+        setDirections('');
         setCard(null);
         setSelectedServices([]);
         setStyleId(null);
@@ -237,7 +295,14 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
                 // The look they picked, so the barber knows what was meant.
                 style: styleId,
                 start: slot!,
-                type: 'scheduled' as const,
+                type: mode,
+                ...(isHouseCall
+                    ? {
+                          address_line: addressLine.trim(),
+                          area: area.trim() || null,
+                          directions_note: directions.trim() || null,
+                      }
+                    : {}),
             };
 
             if (signedIn) {
@@ -276,7 +341,11 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
     const detailsDone = name.trim().length >= 2 && isCompleteNumber(phone);
 
     const canAdvance =
-        step === 'card'
+        step === 'where'
+            ? true
+            : step === 'address'
+              ? addressLine.trim().length >= 5
+              : step === 'card'
             ? card !== null
             : step === 'service'
               ? selectedServices.length > 0
@@ -349,6 +418,54 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
             />
 
             {error ? <ErrorState message={error} /> : null}
+
+            {step === 'where' ? (
+                <>
+                    <Display>Where do you want the cut?</Display>
+                    <Muted className="mb-7 mt-3 leading-6">
+                        Same barbers either way. House calls have their own price card.
+                    </Muted>
+
+                    <Panel
+                        accent={mode === 'scheduled'}
+                        className="mb-2.5 px-5 py-5"
+                        onPress={() => {
+                            setMode('scheduled');
+                            // The two menus are priced apart.
+                            setSelectedServices([]);
+                            setBarberId(null);
+                            setDate(null);
+                            setSlot(null);
+                        }}
+                    >
+                        <Strong className="text-lg">At the shop</Strong>
+                        <Muted className="mt-1.5 leading-5">
+                            Book a chair at the branch. Pay at the counter after your cut.
+                        </Muted>
+                    </Panel>
+
+                    <Panel
+                        accent={mode === 'house_call'}
+                        className="mb-2.5 px-5 py-5"
+                        onPress={() => {
+                            setMode('house_call');
+                            setSelectedServices([]);
+                            setBarberId(null);
+                            setDate(null);
+                            setSlot(null);
+                        }}
+                    >
+                        <Strong className="text-lg">House call</Strong>
+                        <Muted className="mt-1.5 leading-5">
+                            The chair comes to you.{' '}
+                            {branch?.house_call_radius_km
+                                ? `We travel up to ${branch.house_call_radius_km} km. `
+                                : ''}
+                            House-call prices, trip included.
+                        </Muted>
+                    </Panel>
+                </>
+            ) : null}
 
             {step === 'card' ? (
                 <>
@@ -441,7 +558,10 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
                     {team.isPending ? (
                         <Loading label="Finding the team" />
                     ) : (
-                        (team.data ?? []).map((member) => (
+                        (team.data ?? [])
+                            // Only barbers who agreed to travel take a house call.
+                            .filter((member) => !isHouseCall || member.accepts_house_calls)
+                            .map((member) => (
                             <Panel
                                 key={member.id}
                                 accent={barberId === member.id}
@@ -573,6 +693,42 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
                 </>
             ) : null}
 
+            {step === 'address' ? (
+                <>
+                    <Display>Where are we going?</Display>
+                    <Muted className="mb-7 mt-3 leading-6">
+                        The address the barber should come to.
+                        {branch?.house_call_radius_km
+                            ? ` We travel up to ${branch.house_call_radius_km} km.`
+                            : ''}
+                    </Muted>
+
+                    <Field
+                        label="Street address"
+                        value={addressLine}
+                        onChangeText={setAddressLine}
+                        placeholder="12 Northolt Drive"
+                        autoCapitalize="words"
+                        textContentType="streetAddressLine1"
+                    />
+
+                    <Field
+                        label="Suburb (optional)"
+                        value={area}
+                        onChangeText={setArea}
+                        placeholder="Mount Pleasant"
+                        autoCapitalize="words"
+                    />
+
+                    <Field
+                        label="How to find you (optional)"
+                        value={directions}
+                        onChangeText={setDirections}
+                        placeholder="Green gate, second house"
+                    />
+                </>
+            ) : null}
+
             {step === 'details' ? (
                 <>
                     <Display>Who is it for?</Display>
@@ -607,7 +763,14 @@ export function BookScreen({ navigation, route }: ClientTabProps<'Book'>) {
                                 <Muted>{service.price?.formatted}</Muted>
                             </View>
                         ))}
+                        {travelFeeCents > 0 ? (
+                            <View className="mt-3 flex-row items-baseline justify-between">
+                                <Body className="flex-1 pr-3">Travel fee</Body>
+                                <Muted>{money(travelFeeCents)}</Muted>
+                            </View>
+                        ) : null}
                         <Muted className="mt-4 leading-5">
+                            {isHouseCall ? `House call · ${addressLine.trim()}\n` : ''}
                             {availability.data?.any_staff.find((s) => s.start === slot)?.label} ·{' '}
                             {date}
                             {'\n'}

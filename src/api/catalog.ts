@@ -31,6 +31,8 @@ export type BranchSummary = {
     chair_count: number | null;
     house_call_enabled: boolean;
     house_call_radius_km: number | null;
+    /** Zero unless the branch charges for the trip on top of the card. */
+    house_call_fee_cents: number;
 };
 
 export async function fetchBranches(): Promise<BranchSummary[]> {
@@ -42,6 +44,18 @@ export async function fetchBranches(): Promise<BranchSummary[]> {
 export async function fetchPriceList(branchSlug: string): Promise<ServiceCategory[]> {
     const { data } = await apiClient.get<{ data: ServiceCategory[] }>(
         `/branches/${branchSlug}/services`,
+    );
+
+    return data.data;
+}
+
+/**
+ * The house-call card: its own menu and prices, trip included. Empty when the
+ * branch does not travel.
+ */
+export async function fetchHouseCallMenu(branchSlug: string): Promise<ServiceCategory[]> {
+    const { data } = await apiClient.get<{ data: ServiceCategory[] }>(
+        `/branches/${branchSlug}/house-call-services`,
     );
 
     return data.data;
@@ -77,13 +91,18 @@ export async function fetchAvailability(input: {
 export async function fetchFirstBookableDate(input: {
     branch: string;
     serviceIds: string[];
+    type?: 'scheduled' | 'house_call';
 }): Promise<{ date: string | null; today: string; has_availability: boolean }> {
     const { data } = await apiClient.get<{
         date: string | null;
         today: string;
         has_availability: boolean;
     }>('/availability/first', {
-        params: { branch: input.branch, service_ids: input.serviceIds },
+        params: {
+            branch: input.branch,
+            service_ids: input.serviceIds,
+            type: input.type ?? 'scheduled',
+        },
     });
 
     return data;

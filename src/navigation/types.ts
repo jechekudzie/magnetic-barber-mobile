@@ -22,7 +22,15 @@ export type ClientStackParamList = {
    */
   Booked: { appointment: Appointment; chosenBarber: boolean };
   /** `then` is where to land once the code checks out. */
-  ClientLogin: { then?: keyof ClientTabParamList } | undefined;
+  ClientLogin:
+    | {
+        then?: keyof ClientTabParamList;
+        /** Open on "Create account", for somebody sent here by a booking. */
+        register?: boolean;
+        /** The name the booking was made in, so it is not asked again. */
+        name?: string;
+      }
+    | undefined;
   StaffLogin: undefined;
   /** One booking in full, reached from the home card or the list. */
   BookingDetail: { id: string };

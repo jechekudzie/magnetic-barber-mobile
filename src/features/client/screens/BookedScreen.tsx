@@ -8,6 +8,7 @@ import { Button } from '@shared/components/Button';
 import { Panel } from '@shared/components/Panel';
 import { Screen } from '@shared/components/Screen';
 import { Body, Display, Eyebrow, Figure, Muted, Strong } from '@shared/components/Text';
+import { bookingWhatsAppUrl } from '@shared/whatsapp';
 import { COLORS } from '@theme/fonts';
 import { useAuthStore } from '@stores/auth';
 
@@ -53,7 +54,7 @@ export function BookedScreen({ navigation, route }: ClientStackProps<'Booked'>) 
     const branches = useQuery({ queryKey: ['branches'], queryFn: fetchBranches });
     const branch = branches.data?.[0];
 
-    const summary = `Magnetic Barbershop — booking ${appointment.reference}, ${appointment.when_label}.`;
+    const summary = `Magnetic Barbershop — booking ${appointment.reference}, ${appointment.when_label}.\n${appointment.url}`;
 
     function shareIt() {
         void Share.share({ message: summary });
@@ -64,11 +65,7 @@ export function BookedScreen({ navigation, route }: ClientStackProps<'Booked'>) 
             return;
         }
 
-        const text = encodeURIComponent(
-            `Hi Magnetic, this is about booking ${appointment.reference} on ${appointment.when_label}.`,
-        );
-
-        void Linking.openURL(`${branch.whatsapp_link}?text=${text}`);
+        void Linking.openURL(bookingWhatsAppUrl(branch.whatsapp_link, appointment));
     }
 
     return (
@@ -197,7 +194,7 @@ export function BookedScreen({ navigation, route }: ClientStackProps<'Booked'>) 
             <View className="mt-5 flex-row">
                 {branch?.whatsapp_link ? (
                     <Button
-                        label="Message the shop"
+                        label="Share on WhatsApp"
                         variant="secondary"
                         className="flex-1"
                         onPress={messageTheShop}
@@ -222,7 +219,13 @@ export function BookedScreen({ navigation, route }: ClientStackProps<'Booked'>) 
                         label="Create a password"
                         variant="secondary"
                         className="mt-5"
-                        onPress={() => navigation.replace('ClientLogin', { then: 'Bookings' })}
+                        onPress={() =>
+                            navigation.replace('ClientLogin', {
+                                then: 'Bookings',
+                                register: true,
+                                name: appointment.client?.name,
+                            })
+                        }
                     />
                 </Panel>
             ) : null}

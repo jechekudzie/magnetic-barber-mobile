@@ -12,6 +12,7 @@ import { Panel } from '@shared/components/Panel';
 import { Screen } from '@shared/components/Screen';
 import { ErrorState, Loading } from '@shared/components/States';
 import { Body, Display, Eyebrow, Figure, Muted, Strong } from '@shared/components/Text';
+import { bookingWhatsAppUrl } from '@shared/whatsapp';
 import { COLORS } from '@theme/fonts';
 
 const STATUS_TONE: Record<string, string> = {
@@ -233,15 +234,11 @@ export function BookingDetailScreen({ navigation, route }: ClientStackProps<'Boo
 
             {branch?.whatsapp_link ? (
                 <Button
-                    label="Message the shop"
+                    label="Share on WhatsApp"
                     variant="secondary"
                     className="mt-5"
                     onPress={() =>
-                        void Linking.openURL(
-                            `${branch.whatsapp_link}?text=${encodeURIComponent(
-                                `Hi Magnetic, this is about booking ${appointment.reference} on ${appointment.when_label}.`,
-                            )}`,
-                        )
+                        void Linking.openURL(bookingWhatsAppUrl(branch.whatsapp_link!, appointment))
                     }
                 />
             ) : null}

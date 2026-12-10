@@ -89,6 +89,8 @@ export type AppointmentStatus =
 export type Appointment = {
     id: string;
     reference: string;
+    /** The booking's own page, safe to put in a WhatsApp message to the shop. */
+    url: string;
     status: AppointmentStatus;
     status_label: string;
     type: 'walkin' | 'scheduled' | 'house_call';

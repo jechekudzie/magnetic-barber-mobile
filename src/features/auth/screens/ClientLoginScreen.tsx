@@ -30,9 +30,9 @@ export function ClientLoginScreen({ navigation, route }: ClientStackProps<'Clien
     const signIn = useAuthStore((state) => state.signIn);
     const queryClient = useQueryClient();
 
-    const [mode, setMode] = useState<Mode>('login');
+    const [mode, setMode] = useState<Mode>(route.params?.register ? 'register' : 'login');
     const [identifier, setIdentifier] = useState('');
-    const [name, setName] = useState('');
+    const [name, setName] = useState(route.params?.name ?? '');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
